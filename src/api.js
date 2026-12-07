@@ -56,6 +56,11 @@ export const api = {
   demanda: (id) => pedir(`/api/demandas/${encodeURIComponent(id)}`),
   alterarDemanda: (id, dados) => pedir(`/api/demandas/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(dados) }),
   ligarDemanda: (id, contratoId) => pedir(`/api/demandas/${encodeURIComponent(id)}/ligar-contrato`, { method: 'POST', body: JSON.stringify({ contratoId }) }),
+  indicadores: (filtros = {}) => {
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries(filtros)) if (v) p.set(k, v);
+    return pedir(`/api/indicadores?${p}`);
+  },
   decisoes: (filtros = {}) => {
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries(filtros)) if (v) p.set(k, v);

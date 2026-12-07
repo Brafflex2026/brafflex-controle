@@ -8,6 +8,7 @@ import { integracoes } from './rotas/integracoes.js';
 import { auditoria } from './rotas/auditoria.js';
 import { trilha } from './rotas/trilha.js';
 import { demandas } from './rotas/demandas.js';
+import { indicadores } from './rotas/indicadores.js';
 import { decisoes } from './rotas/decisoes.js';
 import { leads } from './rotas/leads.js';
 import { leadsImportacao } from './rotas/leads-importacao.js';
@@ -35,6 +36,7 @@ export function criarApp(opcoes = {}) {
   app.route('/api', auditoria);
   app.route('/api', trilha);
   app.route('/api', demandas);
+  app.route('/api', indicadores);
   app.route('/api', decisoes);
   app.route('/api', leads);
   app.route('/api', leadsImportacao);
