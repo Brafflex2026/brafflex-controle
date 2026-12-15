@@ -120,15 +120,28 @@ export function Desempenho() {
                 <tbody>
                   {dados.porCliente.map(({ cliente, resumo: r }) => (
                     <tr key={cliente} className="border-t">
-                      <td className="py-1 pr-3 font-medium">{cliente}</td>
+                      <td className="py-1 pr-3 font-medium">
+                        <button type="button" className="underline-offset-2 hover:underline" title="Filtrar por este cliente" onClick={() => { const nf = { ...f, cliente }; setF(nf); carregar(nf); }}>
+                          {cliente}
+                        </button>
+                      </td>
                       <td className="pr-3">{r.abertas}</td>
                       <td className="pr-3">{r.concluidas}</td>
                       <td className="pr-3">{horas(r.tempoAprovacaoHoras.mediana)}</td>
                       <td className="pr-3">{num(r.devolucoesPorDemanda)}</td>
-                      <td className="pr-3">{num(r.portao1.taxaReprovacao, '%')}</td>
+                      <td className="pr-3">{num(r.portao1.taxaReprovacao, '%')} <span className="text-xs text-muted-foreground">({r.portao1.reprovacoes} de {r.portao1.avaliacoes})</span></td>
                       <td>{r.escalacoes}</td>
                     </tr>
                   ))}
+                  <tr className="border-t-2 font-semibold">
+                    <td className="py-1 pr-3">Total</td>
+                    <td className="pr-3">{dados.resumo.abertas}</td>
+                    <td className="pr-3">{dados.resumo.concluidas}</td>
+                    <td className="pr-3">{horas(dados.resumo.tempoAprovacaoHoras.mediana)}</td>
+                    <td className="pr-3">{num(dados.resumo.devolucoesPorDemanda)}</td>
+                    <td className="pr-3">{num(dados.resumo.portao1.taxaReprovacao, '%')} <span className="text-xs font-normal text-muted-foreground">({dados.resumo.portao1.reprovacoes} de {dados.resumo.portao1.avaliacoes})</span></td>
+                    <td>{dados.resumo.escalacoes}</td>
+                  </tr>
                 </tbody>
               </table>
             </CardContent>
