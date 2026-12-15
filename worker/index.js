@@ -12,7 +12,9 @@ import { indicadores } from './rotas/indicadores.js';
 import { decisoes } from './rotas/decisoes.js';
 import { leads } from './rotas/leads.js';
 import { leadsImportacao } from './rotas/leads-importacao.js';
+import { anuncios } from './rotas/anuncios.js';
 import { aplicarRetencao } from './retencao.js';
+import { coletarMeta, CRON_DIARIO } from './coleta-meta.js';
 
 export function criarApp(opcoes = {}) {
   const app = new Hono();
@@ -28,6 +30,12 @@ export function criarApp(opcoes = {}) {
 
   // Tudo o mais em /api exige o login do Access.
   app.use('/api/*', exigirAcesso(opcoes));
+  // Só os testes informam `fetchMeta` (respostas gravadas); em produção a coleta usa o fetch do Worker.
+  app.use('/api/*', async (c, next) => {
+    if (opcoes.fetchMeta) c.set('fetchMeta', opcoes.fetchMeta);
+    if (opcoes.agora) c.set('agora', opcoes.agora); // relógio dos testes; em produção vale a hora do Worker
+    await next();
+  });
   app.route('/api', eu);
   app.route('/api', clientes);
   app.route('/api', contratos);
@@ -40,6 +48,7 @@ export function criarApp(opcoes = {}) {
   app.route('/api', decisoes);
   app.route('/api', leads);
   app.route('/api', leadsImportacao);
+  app.route('/api', anuncios);
 
   return app;
 }
@@ -48,8 +57,17 @@ const app = criarApp();
 
 export default {
   fetch: (...args) => app.fetch(...args),
-  // Cron mensal (wrangler.jsonc): apaga o contato de lead perdido há mais de 12 meses.
+  // Dois Crons (wrangler.jsonc): o diário (04h de Brasília) coleta as métricas da Meta, só leitura;
+  // o mensal apaga o contato de lead perdido há mais de 12 meses.
   async scheduled(evento, env, ctx) {
+    if (evento.cron === CRON_DIARIO) {
+      ctx.waitUntil(
+        coletarMeta(env, { agora: new Date(evento.scheduledTime) }).catch((e) => {
+          console.error('coleta Meta falhou', e?.name ?? 'Erro');
+        }),
+      );
+      return;
+    }
     ctx.waitUntil(aplicarRetencao(env.DB, { agora: new Date(evento.scheduledTime) }));
   },
 };

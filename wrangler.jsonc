@@ -14,8 +14,10 @@
       "migrations_dir": "migrations"
     }
   ],
+  // Cron diário (07h UTC = 04h de Brasília): coleta de anúncios da Meta, só leitura. O mensal apaga lead perdido.
+  // O token da Meta NÃO fica aqui: é o segredo META_ADS_TOKEN (wrangler secret put META_ADS_TOKEN), lido só em worker/coleta-meta.js.
   "triggers": {
-    "crons": ["0 6 1 * *"]
+    "crons": ["0 6 1 * *", "0 7 * * *"]
   },
   "vars": {
     "ACCESS_EQUIPE": "https://brafflex2026.cloudflareaccess.com",

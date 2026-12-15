@@ -7,7 +7,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { ResourceState } from '@/components/resource-state';
 import { api } from '@/api';
 
-const ENTIDADES = { cliente: 'Cliente', contrato: 'Contrato', briefing: 'Briefing', integracao: 'Integração', usuario: 'Usuário', demanda: 'Demanda', decisao: 'Decisão', proposta: 'Proposta', lead: 'Lead' };
+const ENTIDADES = { cliente: 'Cliente', contrato: 'Contrato', briefing: 'Briefing', integracao: 'Integração', usuario: 'Usuário', demanda: 'Demanda', decisao: 'Decisão', proposta: 'Proposta', lead: 'Lead', parametro_autonomia: 'Parâmetro de anúncio', coleta_meta: 'Coleta da Meta' };
 const ACOES = {
   criar: 'Criou',
   alterar: 'Alterou',
@@ -28,6 +28,8 @@ const ACOES = {
   optout: 'Registrou opt-out (contato apagado)',
   converter: 'Converteu em cliente',
   apagar_contato: 'Apagou o contato (retenção de 12 meses)',
+  remover: 'Removeu',
+  coletar_agora: 'Pediu coleta agora',
 };
 const rotuloEntidade = (e) => ENTIDADES[e] ?? e;
 const rotuloAcao = (a) => ACOES[a] ?? a;

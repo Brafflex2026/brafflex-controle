@@ -87,6 +87,14 @@ export const api = {
   optoutLead: (id) => pedir(`/api/leads/${encodeURIComponent(id)}/optout`, { method: 'POST' }),
   converterLead: (id, dados) => pedir(`/api/leads/${encodeURIComponent(id)}/converter`, { method: 'POST', body: JSON.stringify(dados) }),
   eventoLead: (id, dados) => pedir(`/api/leads/${encodeURIComponent(id)}/eventos`, { method: 'POST', body: JSON.stringify(dados) }),
+  painelAnuncios: (filtros = {}) => {
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries(filtros)) if (v) p.set(k, v);
+    return pedir(`/api/anuncios/painel?${p}`);
+  },
+  coletarAgora: () => pedir('/api/anuncios/coletar-agora', { method: 'POST' }),
+  salvarParametroAnuncio: (contratoId, campanhaId, dados) => pedir(`/api/contratos/${contratoId}/parametros-anuncios/${encodeURIComponent(campanhaId)}`, { method: 'PUT', body: JSON.stringify(dados) }),
+  removerParametroAnuncio: (contratoId, campanhaId) => pedir(`/api/contratos/${contratoId}/parametros-anuncios/${encodeURIComponent(campanhaId)}`, { method: 'DELETE' }),
   briefings: (contratoId) => pedir(`/api/contratos/${contratoId}/briefings`),
   criarBriefing: (contratoId, conteudo, chave) =>
     pedir(`/api/contratos/${contratoId}/briefings`, { method: 'POST', body: JSON.stringify({ conteudo }), headers: { 'content-type': 'application/json', 'idempotency-key': chave } }),

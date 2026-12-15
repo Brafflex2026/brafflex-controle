@@ -196,3 +196,60 @@ export const auditoriaApp =sqliteTable('auditoria_app', {
   antes: text('antes'),
   depois: text('depois'),
 });
+
+// Parâmetros de autonomia de uma campanha de anúncios: os limites que o Rodrigo aprovou. Dinheiro em centavos.
+// Vazio (NULL) = "a confirmar". `metrica` é o action_type da Meta que conta como resultado (ex.: lead).
+export const parametroAutonomia = sqliteTable(
+  'parametro_autonomia',
+  {
+    id: text('id').primaryKey(),
+    contratoId: text('contrato_id')
+      .notNull()
+      .references(() => contrato.id),
+    campanhaId: text('campanha_id').notNull(),
+    verbaSemanalCentavos: integer('verba_semanal_centavos'),
+    gastoMaxSemResultadoCentavos: integer('gasto_max_sem_resultado_centavos'),
+    custoMaxPorResultadoCentavos: integer('custo_max_por_resultado_centavos'),
+    tetoRemanejamentoCentavos: integer('teto_remanejamento_centavos'),
+    metrica: text('metrica'),
+    meta: text('meta'),
+    aprovadoPor: text('aprovado_por').notNull(),
+    aprovadoEm: text('aprovado_em').notNull(),
+  },
+  (t) => [uniqueIndex('parametro_autonomia_contrato_campanha').on(t.contratoId, t.campanhaId)],
+);
+
+// Números diários por campanha, só agregados (nenhum dado de pessoa). Os últimos 7 dias são reescritos a cada coleta.
+export const metricaAnuncioDia = sqliteTable(
+  'metrica_anuncio_dia',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    integracaoId: text('integracao_id')
+      .notNull()
+      .references(() => integracao.id),
+    dia: text('dia').notNull(), // AAAA-MM-DD, no fuso da conta de anúncios
+    campanhaId: text('campanha_id').notNull(),
+    campanhaNome: text('campanha_nome'),
+    moeda: text('moeda').notNull().default('BRL'), // só BRL é gravado; outra moeda faz a coleta falhar (moeda_nao_brl)
+    gastoCentavos: integer('gasto_centavos').notNull(),
+    impressoes: integer('impressoes').notNull(),
+    cliques: integer('cliques').notNull(),
+    resultados: integer('resultados'), // nulo = sem parâmetro de métrica para a campanha
+    tipoResultado: text('tipo_resultado'),
+    custoPorResultadoCentavos: integer('custo_por_resultado_centavos'),
+    coletadoEm: text('coletado_em').notNull(),
+  },
+  (t) => [uniqueIndex('metrica_anuncio_dia_chave').on(t.integracaoId, t.dia, t.campanhaId)],
+);
+
+// Uma linha por tentativa de coleta de cada conta. Guarda só o resultado e um motivo curto, nunca o corpo da resposta.
+export const RESULTADOS_COLETA = ['ok', 'falha', 'ignorada'];
+export const coletaRegistro = sqliteTable('coleta_registro', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  integracaoId: text('integracao_id')
+    .notNull()
+    .references(() => integracao.id),
+  quando: text('quando').notNull(),
+  resultado: text('resultado', { enum: RESULTADOS_COLETA }).notNull(),
+  motivo: text('motivo'),
+});

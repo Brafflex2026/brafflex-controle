@@ -1,0 +1,56 @@
+{
+  "_nota": "Respostas gravadas da Graph API (insights por campanha e dia), com dados inventados. Só agregados: nenhuma pessoa.",
+  "contaA_pagina1": [
+    {
+      "campaign_id": "23850000000001",
+      "campaign_name": "Campanha Teste Consultas",
+      "account_currency": "BRL",
+      "date_start": "2026-12-14",
+      "date_stop": "2026-12-14",
+      "spend": "150.50",
+      "impressions": "12000",
+      "clicks": "310",
+      "actions": [
+        { "action_type": "link_click", "value": "290" },
+        { "action_type": "lead", "value": "6" }
+      ],
+      "cost_per_action_type": [{ "action_type": "lead", "value": "25.083333" }]
+    },
+    {
+      "campaign_id": "23850000000001",
+      "campaign_name": "Campanha Teste Consultas",
+      "account_currency": "BRL",
+      "date_start": "2026-12-15",
+      "date_stop": "2026-12-15",
+      "spend": "99.999",
+      "impressions": "8000",
+      "clicks": "200",
+      "actions": [{ "action_type": "lead", "value": "4" }]
+    }
+  ],
+  "contaA_pagina2": [
+    {
+      "campaign_id": "23850000000002",
+      "campaign_name": "Campanha Teste Remarketing",
+      "account_currency": "BRL",
+      "date_start": "2026-12-15",
+      "date_stop": "2026-12-15",
+      "spend": "40.10",
+      "impressions": "3000",
+      "clicks": "50"
+    }
+  ],
+  "contaB": [
+    {
+      "campaign_id": "23850000000009",
+      "campaign_name": "Campanha Teste Outra Marca",
+      "account_currency": "BRL",
+      "date_start": "2026-12-15",
+      "date_stop": "2026-12-15",
+      "spend": "10",
+      "impressions": "1000",
+      "clicks": "20",
+      "actions": [{ "action_type": "lead", "value": "1" }]
+    }
+  ]
+}

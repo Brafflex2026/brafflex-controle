@@ -8,6 +8,7 @@ import { Demandas } from '@/paginas/Demandas';
 import { Decisoes } from '@/paginas/Decisoes';
 import { Funil } from '@/paginas/Funil';
 import { Desempenho } from '@/paginas/Desempenho';
+import { Anuncios } from '@/paginas/Anuncios';
 import { api } from '@/api';
 
 // Rota simples pelo endereço: #/ (início), #/clientes e #/clientes/<id>.
@@ -47,6 +48,8 @@ export default function App() {
         <Clientes id={rota.id} />
       ) : rota.pagina === 'funil' ? (
         <Funil id={rota.id} />
+      ) : rota.pagina === 'anuncios' ? (
+        <Anuncios />
       ) : rota.pagina === 'desempenho' ? (
         <Desempenho />
       ) : rota.pagina === 'decisoes' ? (

@@ -7,7 +7,7 @@ const itens = [
   { id: 'clientes', rotulo: 'Clientes', icone: Users, pronto: true },
   { id: 'demandas', rotulo: 'Demandas', icone: ClipboardList, pronto: true },
   { id: 'funil', rotulo: 'Funil e CRM', icone: Funnel, pronto: true },
-  { id: 'anuncios', rotulo: 'Anúncios', icone: Megaphone },
+  { id: 'anuncios', rotulo: 'Anúncios', icone: Megaphone, pronto: true },
   { id: 'desempenho', rotulo: 'Desempenho', icone: ChartColumn, pronto: true },
   { id: 'decisoes', rotulo: 'Decisões', icone: Scale, pronto: true },
   { id: 'auditoria', rotulo: 'Auditoria', icone: History, pronto: true },
