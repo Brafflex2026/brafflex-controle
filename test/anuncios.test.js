@@ -352,7 +352,7 @@ it('"coletar agora" usa a mesma coleta, devolve só o resumo e audita', async ()
   expect(j.ok).toBe(2);
   expect(j.ignorada).toBe(5);
   expect(j.falha).toBe(0);
-  const aud = await q("SELECT usuario, depois FROM auditoria_app WHERE entidade = 'coleta_meta' ORDER BY id DESC LIMIT 1");
+  const aud = await q("SELECT usuario, depois FROM auditoria_app WHERE entidade = 'coleta_anuncios' ORDER BY id DESC LIMIT 1");
   expect(aud[0].usuario).toBe(EMAIL);
   expect(JSON.parse(aud[0].depois)).toEqual({ ok: 2, falha: 0, ignorada: 5 });
   roteiro = undefined;
@@ -585,7 +585,8 @@ it('no código do Worker não existe POST, PUT, PATCH ou DELETE contra a Meta', 
     const codigo = texto.replace(/(^|\s)\/\/.*$/gm, '$1');
     if (!caminho.endsWith('worker/coleta-meta.js')) {
       expect(codigo, caminho).not.toMatch(/graph\.facebook\.com|facebook\.com|graph\.instagram/i);
-      expect(codigo, caminho).not.toMatch(/(?<![.\w])fetch\s*\(/);
+      // Fora dos dois coletores (Meta e Google) ninguém chama fetch.
+      if (!caminho.endsWith('worker/coleta-google.js')) expect(codigo, caminho).not.toMatch(/(?<![.\w])fetch\s*\(/);
       expect(codigo, caminho).not.toContain('META_ADS_TOKEN');
     }
   }

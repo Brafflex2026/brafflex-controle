@@ -17,6 +17,11 @@ const CAMPOS_DINHEIRO = [
   ['custoMaxPorResultadoCentavos', 'Custo máximo por resultado (R$)'],
   ['tetoRemanejamentoCentavos', 'Teto de remanejamento (R$)'],
 ];
+// Rótulo da plataforma (Meta ou Google) ao lado de cada conta e campanha.
+function Plataforma({ nome }) {
+  return <span className="mr-1 inline-block shrink-0 rounded border px-1 py-0.5 text-[10px] font-medium uppercase leading-none text-muted-foreground">{nome ?? 'Meta'}</span>;
+}
+
 const VAZIO = { campanhaId: '', verbaSemanalCentavos: '', gastoMaxSemResultadoCentavos: '', custoMaxPorResultadoCentavos: '', tetoRemanejamentoCentavos: '', metrica: '', meta: '' };
 
 function Avisos({ contrato }) {
@@ -84,7 +89,7 @@ function FormParametro({ contrato, inicial, aoSalvar, aoCancelar }) {
           </datalist>
         </div>
         <div className="space-y-1">
-          <label htmlFor={id('metrica')} className="text-xs text-muted-foreground">O que conta como resultado (nome da Meta, ex.: lead)</label>
+          <label htmlFor={id('metrica')} className="text-xs text-muted-foreground">O que conta como resultado (Meta: nome da ação, ex.: lead; Google usa as conversões)</label>
           <Input id={id('metrica')} value={f.metrica} onChange={mudar('metrica')} maxLength={80} placeholder="a confirmar" {...aria('metrica')} />
         </div>
         {CAMPOS_DINHEIRO.map(([campo, rotulo]) => (
@@ -135,7 +140,7 @@ function Parametros({ contrato, recarregar }) {
     <div className="space-y-3">
       <h3 className="text-sm font-medium">Parâmetros de autonomia</h3>
       {contrato.parametros.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Nenhum parâmetro cadastrado. Sem a métrica de resultado, a campanha aparece sem resultados e sem custo por resultado.</p>
+        <p className="text-sm text-muted-foreground">Nenhum parâmetro cadastrado. Sem a métrica de resultado, a campanha da Meta aparece sem resultados e sem custo por resultado (no Google o resultado são as conversões).</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -209,6 +214,7 @@ function CartaoContrato({ contrato, recarregar }) {
           <ul className="space-y-1 text-sm">
             {contrato.contas.map((c) => (
               <li key={c.integracaoId} className="text-muted-foreground">
+                <Plataforma nome={c.plataforma} />
                 Conta <span className="break-all text-foreground">{c.idExterno ?? 'a confirmar'}</span> · último registro:{' '}
                 {c.ultimoRegistro ? `${quando(c.ultimoRegistro.quando)}, ${c.ultimoRegistro.resultado}${c.ultimoRegistro.motivo ? ` (${c.ultimoRegistro.motivo})` : ''}` : 'ainda não coletada'}
               </li>
@@ -238,7 +244,7 @@ function CartaoContrato({ contrato, recarregar }) {
                   <tr key={c.campanhaId} className="border-t">
                     <td className="py-1 pr-3">
                       <span className="font-medium">{c.campanhaNome ?? 'Campanha'}</span>
-                      <span className="block text-xs text-muted-foreground">{c.campanhaId}</span>
+                      <span className="block text-xs text-muted-foreground"><Plataforma nome={c.plataforma} />{c.campanhaId}</span>
                     </td>
                     <td className="pr-3">{reais(c.gastoCentavos)}</td>
                     <td className="pr-3">{c.resultados === null ? <span title="Cadastre o que conta como resultado nos parâmetros">sem parâmetro</span> : `${inteiro(c.resultados)}${c.tipoResultado ? ` (${c.tipoResultado})` : ''}`}</td>
@@ -302,7 +308,7 @@ export function Anuncios() {
     <div className="space-y-4">
       <div>
         <h1 className="text-xl font-semibold">Anúncios</h1>
-        <p className="text-sm text-muted-foreground">Gasto e resultados por campanha, lidos da Meta todo dia de madrugada (só leitura). Sem período, mostra os últimos 7 dias.</p>
+        <p className="text-sm text-muted-foreground">Gasto e resultados por campanha, lidos da Meta e do Google todo dia de madrugada (só leitura). Sem período, mostra os últimos 7 dias.</p>
       </div>
       <form onSubmit={aplicar} className="grid grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:items-end">
         <div className="space-y-1">
@@ -329,7 +335,7 @@ export function Anuncios() {
         <ResourceState status="empty" title="Nenhum cliente com esse nome" description="Confira a grafia ou apague o filtro de cliente." />
       )}
       {estado === 'pronto' && dados.vazio && !clienteAplicado && (
-        <ResourceState status="empty" title="Nenhuma conta Meta cadastrada" description="Cadastre uma integração do tipo conta Meta no contrato do cliente e registre a autorização de leitura dos anúncios." />
+        <ResourceState status="empty" title="Nenhuma conta de anúncios cadastrada" description="Cadastre uma integração do tipo conta Meta ou conta Google no contrato do cliente e registre a autorização de leitura dos anúncios." />
       )}
       {estado === 'pronto' && !dados.vazio && (
         <>

@@ -14,13 +14,16 @@
       "migrations_dir": "migrations"
     }
   ],
-  // Cron diário (07h UTC = 04h de Brasília): coleta de anúncios da Meta, só leitura. O mensal apaga lead perdido.
+  // Cron diário (07h UTC = 04h de Brasília): coleta de anúncios da Meta e do Google, só leitura. O mensal apaga lead perdido.
   // O token da Meta NÃO fica aqui: é o segredo META_ADS_TOKEN (wrangler secret put META_ADS_TOKEN), lido só em worker/coleta-meta.js.
+  // Google Ads: segredos GOOGLE_ADS_CLIENT_ID, GOOGLE_ADS_CLIENT_SECRET e GOOGLE_ADS_REFRESH_TOKEN (wrangler secret put), lidos só em worker/coleta-google.js.
+  // O ID da conta de administrador (MCC) não é segredo e fica em vars.
   "triggers": {
     "crons": ["0 6 1 * *", "0 7 * * *"]
   },
   "vars": {
     "ACCESS_EQUIPE": "https://brafflex2026.cloudflareaccess.com",
-    "TRILHA_COMMON_NAME": "e79fb40372ec1de59c8cec2f348b593c.access"
+    "TRILHA_COMMON_NAME": "e79fb40372ec1de59c8cec2f348b593c.access",
+    "GOOGLE_ADS_LOGIN_CUSTOMER_ID": "5006068829"
   }
 }

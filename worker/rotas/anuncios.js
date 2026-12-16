@@ -4,7 +4,7 @@ import { eq, and } from 'drizzle-orm';
 import { contrato, parametroAutonomia, auditoriaApp } from '../db/schema.js';
 import { gravarComAuditoria } from '../db/auditoria.js';
 import { verificarTexto } from '../barreira.js';
-import { coletarMeta } from '../coleta-meta.js';
+import { coletarTudo } from '../coleta.js';
 
 export const anuncios = new Hono();
 
@@ -135,6 +135,7 @@ anuncios.delete('/contratos/:id/parametros-anuncios/:campanhaId', async (c) => {
 // O D1 aceita no máximo 100 parâmetros por consulta. A pior consulta do painel leva um id por contrato + 2 datas;
 // com 80 contratos são 82 parâmetros. A consulta de contratos leva só os 2 do filtro de cliente.
 const LIMITE_CONTRATOS = 80;
+const plataformaDe = (tipo) => (tipo === 'conta Google' ? 'Google' : 'Meta');
 const LIMITE_LINHAS = 20000;
 const INTERVALO_COLETA_MS = 10 * 60_000;
 
@@ -156,7 +157,7 @@ anuncios.get('/anuncios/painel', async (c) => {
   const { results: todos } = await DB.prepare(
     `SELECT k.id, k.marca, k.leitura_autorizada_em, k.leitura_revogada_em, cl.nome AS cliente
      FROM contrato k JOIN cliente cl ON cl.id = k.cliente_id
-     WHERE k.status = 'ativo' AND EXISTS (SELECT 1 FROM integracao i WHERE i.contrato_id = k.id AND i.tipo = 'conta Meta') ${filtroCliente}
+     WHERE k.status = 'ativo' AND EXISTS (SELECT 1 FROM integracao i WHERE i.contrato_id = k.id AND i.tipo IN ('conta Meta', 'conta Google')) ${filtroCliente}
      ORDER BY cl.nome, k.marca LIMIT ${LIMITE_CONTRATOS + 1}`,
   ).bind(...bindsCliente).all();
   const contratosCortados = todos.length > LIMITE_CONTRATOS;
@@ -171,7 +172,7 @@ anuncios.get('/anuncios/painel', async (c) => {
   const vazio = { results: [] };
   const [contas, parametros, ultimos, oks, metricas] = ids.length
     ? await Promise.all([
-        DB.prepare(`SELECT id, contrato_id, id_externo, estado FROM integracao WHERE tipo = 'conta Meta' AND contrato_id IN (${marcas}) ORDER BY criado_em`).bind(...ids).all(),
+        DB.prepare(`SELECT id, contrato_id, tipo, id_externo, estado FROM integracao WHERE tipo IN ('conta Meta', 'conta Google') AND contrato_id IN (${marcas}) ORDER BY criado_em`).bind(...ids).all(),
         DB.prepare(`SELECT * FROM parametro_autonomia WHERE contrato_id IN (${marcas})`).bind(...ids).all(),
         DB.prepare(
           `SELECT r.integracao_id, r.quando, r.resultado, r.motivo FROM coleta_registro r
@@ -184,7 +185,7 @@ anuncios.get('/anuncios/painel', async (c) => {
         ).bind(...ids).all(),
         idsComLeitura.length
           ? DB.prepare(
-              `SELECT i.contrato_id, m.integracao_id, m.dia, m.campanha_id, m.campanha_nome, m.gasto_centavos, m.impressoes, m.cliques, m.resultados, m.tipo_resultado
+              `SELECT i.contrato_id, i.tipo, m.integracao_id, m.dia, m.campanha_id, m.campanha_nome, m.gasto_centavos, m.impressoes, m.cliques, m.resultados, m.tipo_resultado
                FROM metrica_anuncio_dia m JOIN integracao i ON i.id = m.integracao_id
                WHERE i.contrato_id IN (${marcasLeitura}) AND m.dia >= ? AND m.dia <= ? ORDER BY m.dia LIMIT ${LIMITE_LINHAS}`,
             ).bind(...idsComLeitura, de, ate).all()
@@ -202,6 +203,7 @@ anuncios.get('/anuncios/painel', async (c) => {
         const ultimo = ultimoPorConta.get(i.id) ?? null;
         return {
           integracaoId: i.id,
+          plataforma: plataformaDe(i.tipo),
           idExterno: i.id_externo,
           estado: i.estado,
           ultimaColetaOk: okPorConta.get(i.id) ?? null,
@@ -214,7 +216,7 @@ anuncios.get('/anuncios/painel', async (c) => {
     const porCampanha = new Map();
     for (const m of metricas.results.filter((x) => x.contrato_id === k.id)) {
       const chave = `${m.integracao_id}|${m.campanha_id}`;
-      const a = porCampanha.get(chave) ?? { campanhaId: m.campanha_id, campanhaNome: null, gastoCentavos: 0, impressoes: 0, cliques: 0, resultados: null, tipoResultado: null, ultimoDia: null };
+      const a = porCampanha.get(chave) ?? { campanhaId: m.campanha_id, plataforma: plataformaDe(m.tipo), campanhaNome: null, gastoCentavos: 0, impressoes: 0, cliques: 0, resultados: null, tipoResultado: null, ultimoDia: null };
       a.campanhaNome = m.campanha_nome ?? a.campanhaNome; // linhas vêm em ordem de dia: fica o nome mais recente
       a.gastoCentavos += m.gasto_centavos;
       a.impressoes += m.impressoes;
@@ -256,14 +258,14 @@ anuncios.get('/anuncios/painel', async (c) => {
   return c.json({ periodo: { de, ate }, vazio: itens.length === 0, truncado: contratosCortados || metricas.results.length >= LIMITE_LINHAS, itens });
 });
 
-// "Coletar agora": a mesma função do Cron diário, só para pessoa logada. Só leitura na Meta.
+// "Coletar agora": a mesma função do Cron diário (Meta e Google), só para pessoa logada. Só leitura nas duas.
 anuncios.post('/anuncios/coletar-agora', async (c) => {
   const barrado = bloqueiaServico(c);
   if (barrado) return barrado;
   const agora = c.get('agora')?.() ?? new Date();
 
   // Trava de frequência: qualquer tentativa de coleta (ok, falha ou ignorada) nos últimos 10 minutos segura o botão.
-  // Só vale para este botão; o Cron diário chama coletarMeta direto e não passa por aqui.
+  // Só vale para este botão; o Cron diário chama coletarTudo direto e não passa por aqui.
   const ultima = (await c.env.DB.prepare('SELECT MAX(quando) AS quando FROM coleta_registro').first())?.quando;
   const desde = ultima ? agora.getTime() - Date.parse(ultima) : null;
   if (desde !== null && desde >= 0 && desde < INTERVALO_COLETA_MS) {
@@ -274,12 +276,12 @@ anuncios.post('/anuncios/coletar-agora', async (c) => {
     return c.json({ erro: `Já houve uma coleta há menos de 10 minutos. Tente de novo a partir das ${hora} (horário de Brasília).`, liberaEm: liberaEm.toISOString(), esperaSegundos: espera }, 429);
   }
 
-  const r = await coletarMeta(c.env, { fetchFn: c.get('fetchMeta'), agora });
+  const r = await coletarTudo(c.env, { fetchMeta: c.get('fetchMeta'), fetchGoogle: c.get('fetchGoogle'), agora });
   const contagem = (x) => r.contas.filter((i) => i.resultado === x).length;
   await drizzle(c.env.DB).insert(auditoriaApp).values({
     usuario: c.get('usuario').email,
     acao: 'coletar_agora',
-    entidade: 'coleta_meta',
+    entidade: 'coleta_anuncios',
     entidadeId: 'manual',
     antes: null,
     depois: JSON.stringify({ ok: contagem('ok'), falha: contagem('falha'), ignorada: contagem('ignorada') }),

@@ -7,7 +7,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { ResourceState } from '@/components/resource-state';
 import { api } from '@/api';
 
-const ENTIDADES = { cliente: 'Cliente', contrato: 'Contrato', briefing: 'Briefing', integracao: 'Integração', usuario: 'Usuário', demanda: 'Demanda', decisao: 'Decisão', proposta: 'Proposta', lead: 'Lead', parametro_autonomia: 'Parâmetro de anúncio', coleta_meta: 'Coleta da Meta' };
+const ENTIDADES = { cliente: 'Cliente', contrato: 'Contrato', briefing: 'Briefing', integracao: 'Integração', usuario: 'Usuário', demanda: 'Demanda', decisao: 'Decisão', proposta: 'Proposta', lead: 'Lead', parametro_autonomia: 'Parâmetro de anúncio', coleta_meta: 'Coleta da Meta', coleta_anuncios: 'Coleta de anúncios (Meta e Google)' };
 const ACOES = {
   criar: 'Criou',
   alterar: 'Alterou',
