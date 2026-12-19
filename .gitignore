@@ -10,3 +10,6 @@ test/fixtures/trilhas-reais.json
 scripts/__pycache__/
 test/fixtures/decisoes-real.md
 test/fixtures/propostas-real.md
+
+# Configuração local do Claude Code (não vai para o repositório público)
+.claude/

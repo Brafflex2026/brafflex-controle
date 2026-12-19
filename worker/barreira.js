@@ -3,21 +3,35 @@
 // as formas de digitar que a varredura não pega (sem pontuação, com espaço, caracteres largos ou invisíveis).
 // Nunca devolve o valor encontrado, só o motivo, para a recusa não virar um novo vazamento.
 const NOME = '[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõç]{2,}';
+// Credenciais: um lugar só, valem para texto livre e para identificadores.
+const CREDENCIAIS = [
+  ['chave de API', /\b(?:sk-[A-Za-z0-9_-]{8,}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{30,}|xox[abp]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{30,})\b/],
+  ['token de acesso (JWT)', /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}/],
+  ['token de acesso conhecido (Meta ou Google)', /(?<![A-Za-z0-9_-])(?:EAA[A-Za-z0-9]{20,}|ya29\.[A-Za-z0-9_-]{6,}|GOCSPX-[A-Za-z0-9_-]{10,})/],
+  ['token do tipo Bearer', /\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/i],
+  ['token curto conhecido (GitHub, sk-)', /(?<![A-Za-z0-9_-])(?:gh[pousr]_[A-Za-z0-9]{5,}|sk-(?=[A-Za-z0-9_-]*\d)[A-Za-z0-9_-]{5,})/],
+  ['token em formato JWT', /(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]+/],
+  ['chave privada', /-----BEGIN [A-Z ]{0,30}PRIVATE KEY-----/],
+  ['chave ou senha dentro do endereço (parâmetro da URL)', /[?&;](?:access_token|refresh_token|id_token|token|key|apikey|api_key|sig|signature|secret|client_secret|auth|password|senha)=[^&\s]{4,}/i],
+  ['usuário e senha dentro do endereço', /:\/\/[^/\s@]+:[^/\s@]+@/],
+];
+
 const PADROES = [
   ['CPF', /(?<!\d)\d{3}[\s.]?\d{3}[\s.]?\d{3}[\s-]?\d{2}(?!\d)/],
   ['CNPJ', /(?<!\d)\d{2}[\s.]?\d{3}[\s.]?\d{3}[\s/]?\d{4}[\s-]?\d{2}(?!\d)/],
   ['telefone', /(?<!\d)(?:\+?55\s?)?\(?\d{2}\)?[\s.-]?9?\d{4}[\s.-]?\d{4}(?!\d)/],
   // Limites de tamanho (64 e 255) evitam que texto enorme faça a análise demorar.
   ['e-mail', /[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,255}\.[A-Za-z]{2,}/],
-  ['chave de API', /\b(?:sk-[A-Za-z0-9_-]{8,}|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{30,}|xox[abp]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{30,})\b/],
-  ['token de acesso (JWT)', /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{4,}/],
-  ['sequência longa de letras e números (parece segredo)', /(?<![0-9a-fA-F])[0-9a-fA-F]{64}(?![0-9a-fA-F])/],
+  ...CREDENCIAIS,
+  ['sequência longa de letras e números (parece segredo)', /(?<![0-9a-fA-F])[0-9a-fA-F]{40,}(?![0-9a-fA-F])/],
   ['senha ou token com valor', /(?<![A-Za-z])(?:senha|password|passwd|token|api[_ -]?key|secret)\b[\s:=]{0,10}["']?(?=[^\s"'<>[\]{}]{0,200}\d)[^\s"'<>[\]{}]{6,}/i],
   [
     'nome de paciente',
     new RegExp(`\\b[Pp]aciente:?\\s+(?!\\[)(?!(?:Identificável|Fictícia|Fictício|Real|Reconhecível|Nominal)\\b)${NOME}(?:\\s+(?:d[aeo]s?\\s+)?${NOME})?`),
   ],
 ];
+
+const TIPOS_CREDENCIAL = new Set([...CREDENCIAIS.map(([t]) => t), 'senha ou token com valor', 'sequência longa de letras e números (parece segredo)', 'cadeia longa e aleatória (parece chave de acesso)', 'chave dividida em pedaços']);
 
 // Iguala as formas de escrever antes de testar: letras e dígitos largos viram normais, e
 // caracteres invisíveis e hífens "diferentes" somem ou viram hífen comum.
@@ -36,7 +50,7 @@ export function verificarTexto(texto, padroes = PADROES) {
   const t = normalizar(texto);
   for (const [tipo, regra] of padroes) {
     if (!regra.test(t)) continue;
-    const resultado = { motivo: `parece conter ${tipo}; o app não guarda esse tipo de dado` };
+    const resultado = { motivo: TIPOS_CREDENCIAL.has(tipo) ? 'parece uma credencial; não guarde tokens ou senhas aqui' : `parece conter ${tipo}; o app não guarda esse tipo de dado` };
     // Em texto de várias linhas, diz em qual linha está (sem repetir o valor), para a pessoa achar e corrigir.
     const linhas = t.split(/\r?\n/);
     if (linhas.length > 1) {
@@ -88,12 +102,6 @@ const chaveFragmentada = {
 
 const PADROES_IDENTIFICADOR = [
   ...PADROES.filter(([tipo]) => !IGNORADOS_EM_IDENTIFICADOR.has(tipo)),
-  ['token de acesso conhecido (Meta ou Google)', /(?<![A-Za-z0-9_-])(?:EAA[A-Za-z0-9]{20,}|ya29\.[A-Za-z0-9_-]{6,}|GOCSPX-[A-Za-z0-9_-]{10,})/],
-  ['token do tipo Bearer', /\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/i],
-  ['token curto conhecido (GitHub, sk-)', /(?<![A-Za-z0-9_-])(?:gh[pousr]_[A-Za-z0-9]{5,}|sk-(?=[A-Za-z0-9_-]*\d)[A-Za-z0-9_-]{5,})/],
-  ['token em formato JWT', /(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]+/],
-  ['chave ou senha dentro do endereço (parâmetro da URL)', /[?&;](?:access_token|refresh_token|id_token|token|key|apikey|api_key|sig|signature|secret|client_secret|auth|password|senha)=[^&\s]{4,}/i],
-  ['usuário e senha dentro do endereço', /:\/\/[^/\s@]+:[^/\s@]+@/],
   ['cadeia longa e aleatória (parece chave de acesso)', cadeiaAleatoria],
   ['chave dividida em pedaços', chaveFragmentada],
 ];

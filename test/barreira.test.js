@@ -70,3 +70,39 @@ it('aceita texto comum, inclusive com marcador de paciente', () => {
   expect(verificarTexto('paciente Fictício agendou')).toBeNull();
   expect(verificarTexto('')).toBeNull();
 });
+
+// S1-01: o texto livre também recusa o que tem cara de credencial (antes só o identificador recusava).
+const CREDENCIAIS_FALSAS = [
+  ['token da Meta', 'EAAGm0PX4ZCpsBAKZBexemplo123456789012345'],
+  ['token do Google (ya29)', 'ya29.a0AfH6SMBexemplo123456'],
+  ['segredo do Google (GOCSPX)', 'GOCSPX-abcdefghijklmnopqrstuvwx'],
+  ['Bearer', 'Bearer abcdefgh12345678'],
+  ['hex de 40', 'a94a8fe5ccb19ba61c4c0873d391e987982fbbd3'],
+  ['JWT', 'eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abc-def_123'],
+  ['sk-', 'sk-abcdefghijklmnopqrstuvwxyz123456'],
+  ['AKIA', 'AKIAIOSFODNN7EXAMPLE'],
+  ['chave privada', '-----BEGIN RSA PRIVATE KEY-----\nMIIEow'],
+];
+it.each(CREDENCIAIS_FALSAS)('texto livre recusa credencial: %s (sem repetir o valor)', (_nome, valor) => {
+  for (const texto of [valor, `o token é ${valor} ok`, `linha 1\n${valor}`]) {
+    const r = verificarTexto(texto);
+    expect(r, texto).not.toBeNull();
+    expect(r.motivo).toContain('credencial');
+    expect(JSON.stringify(r)).not.toContain(valor.slice(0, 20));
+  }
+});
+
+it.each([
+  'Ligar para a Dra. amanhã às 10h',
+  'https://exemplo.test/pagina',
+  'https://exemplo.test/campanha/verao-2026?utm_source=meta&utm_medium=cpc',
+  'campanha 990000000001',
+  '3f2b8c1e-9d4a-4e6b-8a7c-1d2e3f4a5b6c',
+  'D-304 reaberta, custo R$ 1.234,56 em 19/12/2026',
+  'Ver commit abc1234 e a demanda D-304',
+  'Bearer de pallbearer: o portador do caixão',
+  'Contrato assinado em 2026-12-19, valor R$ 3.500,00 mensal',
+  'www.exemplo.com.br/a.b.c e a.b.c.d',
+])('texto normal continua passando: %s', (texto) => {
+  expect(verificarTexto(texto)).toBeNull();
+});

@@ -1,4 +1,6 @@
 import { Hono } from 'hono';
+import { secureHeaders } from 'hono/secure-headers';
+import { bodyLimit } from 'hono/body-limit';
 import { exigirAcesso } from './acesso.js';
 import { eu } from './rotas/eu.js';
 import { clientes } from './rotas/clientes.js';
@@ -26,6 +28,17 @@ export function criarApp(opcoes = {}) {
     console.error('erro interno', e?.name ?? 'Erro');
     return c.json({ erro: 'erro interno; tente de novo' }, 500);
   });
+
+  // Cabeçalhos de segurança em toda resposta da API (inclusive 401 e /api/saude): a API só devolve JSON,
+  // então nada pode ser embutido em quadro, adivinhado como outro tipo ou guardado em cache.
+  app.use('/api/*', secureHeaders({ xFrameOptions: 'DENY', referrerPolicy: 'strict-origin-when-cross-origin', contentSecurityPolicy: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] } }));
+  app.use('/api/*', async (c, next) => {
+    await next();
+    c.res.headers.set('Cache-Control', 'no-store');
+  });
+  // Limite geral de corpo (1 MB), antes do login e de qualquer leitura; vale também sem Content-Length (corpo em pedaços).
+  // As rotas mantêm os limites próprios por campo (a trilha tem o dela, 1 MB, em trilha.js).
+  app.use('/api/*', bodyLimit({ maxSize: 1024 * 1024, onError: (c) => c.json({ erro: 'envio grande demais (limite de 1 MB)' }, 413) }));
 
   // Pública de propósito: só diz que o servidor está de pé, sem dado nenhum.
   app.get('/api/saude', (c) => c.json({ ok: true }));
