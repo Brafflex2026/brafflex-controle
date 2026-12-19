@@ -153,7 +153,7 @@ it('J-ADS-01: grava as campanhas por dia, converte micros e conversões, e só p
   // Uma troca de token e uma consulta por conta (A e B), nada mais.
   expect(m.chamadas).toHaveLength(3);
   expect(buscas(m).map((c) => c.conta).sort()).toEqual(['1234567890', '9876543210']);
-  const busca = buscas(m)[0];
+  const busca = buscas(m).find((c) => c.conta === '1234567890'); // a ordem das contas na coleta não é promessa do produto
   expect(busca.metodo).toBe('POST');
   expect(busca.host).toBe('googleads.googleapis.com');
   expect(busca.caminho).toBe('/v26/customers/1234567890/googleAds:searchStream');
