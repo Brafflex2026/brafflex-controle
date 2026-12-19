@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { ResourceState } from '@/components/resource-state';
+import { Alertas } from '@/components/Alertas';
 import { api } from '@/api';
 import { ContratosDoCliente } from '@/paginas/Contratos';
 
@@ -294,6 +295,8 @@ function PaginaCliente({ id }) {
           </Card>
 
           <ContratosDoCliente clienteId={c.id} arquivado={Boolean(c.arquivadoEm)} />
+
+          <Alertas filtros={{ cliente: c.id }} mostrarCliente={false} />
 
           <Card>
             <CardHeader><CardTitle className="text-lg">Pendências</CardTitle></CardHeader>

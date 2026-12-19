@@ -3,6 +3,7 @@
 import { coletarMeta } from './coleta-meta.js';
 import { coletarGoogle } from './coleta-google.js';
 import { janelaDe } from './coleta-comum.js';
+import { avaliarAlertas } from './alertas.js';
 
 export async function coletarTudo(env, { fetchMeta, fetchGoogle, agora = new Date() } = {}) {
   const quando = agora.toISOString();
@@ -21,5 +22,12 @@ export async function coletarTudo(env, { fetchMeta, fetchGoogle, agora = new Dat
       console.error(`coleta ${plataforma} falhou`, e?.name ?? 'Erro');
     }
   }
-  return { quando, janela: { desde, ate: hoje }, contas };
+  // Alertas avaliados depois de cada coleta, mesmo parcial. Falha aqui não derruba a coleta já gravada.
+  let alertas = null;
+  try {
+    alertas = await avaliarAlertas(env.DB, { agora });
+  } catch (e) {
+    console.error('avaliação de alertas falhou', e?.name ?? 'Erro');
+  }
+  return { quando, janela: { desde, ate: hoje }, contas, alertas };
 }

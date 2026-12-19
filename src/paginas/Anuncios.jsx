@@ -3,6 +3,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ResourceState } from '@/components/resource-state';
+import { Alertas } from '@/components/Alertas';
 import { paraCentavos, deCentavos } from '@/lib/dinheiro';
 import { api } from '@/api';
 
@@ -327,6 +328,8 @@ export function Anuncios() {
         <Button type="button" variant="outline" onClick={coletarAgora} disabled={coleta.rodando}>{coleta.rodando ? 'Coletando…' : 'Coletar agora'}</Button>
       </form>
       {coleta.mensagem && <p role={coleta.erro ? 'alert' : 'status'} className={`text-sm ${coleta.erro ? 'text-destructive' : 'text-muted-foreground'}`}>{coleta.mensagem}</p>}
+
+      <Alertas versao={coleta.mensagem} />
 
       {estado === 'carregando' && <ResourceState status="loading" title="Carregando anúncios…" />}
       {estado === 'erro' && <ResourceState status="error" title="Não foi possível carregar os anúncios" description="Confira a conexão e tente de novo." onRetry={() => { setEstado('carregando'); carregar(f); }} />}
