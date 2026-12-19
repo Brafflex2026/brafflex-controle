@@ -14,6 +14,8 @@ export default defineConfig(async () => {
             ACCESS_AUD: 'aud-teste',
             ACCESS_EQUIPE: 'https://equipe-teste.cloudflareaccess.com',
             TRILHA_COMMON_NAME: 'trilha-teste.access',
+            // Nos testes o atalho local nunca vale por padrão, mesmo com um .dev.vars na pasta (cada teste liga a variável se precisar).
+            DEV_SEM_ACESSO: '',
           },
         },
       }),

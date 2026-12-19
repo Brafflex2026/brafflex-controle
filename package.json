@@ -13,6 +13,7 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:local": "wrangler d1 migrations apply brafflex-controle --local",
+    "db:local:seed": "wrangler d1 execute brafflex-controle --local --file=scripts/dev-local-seed.sql",
     "db:remoto": "wrangler d1 migrations apply brafflex-controle --remote",
     "deploy": "npm run build && wrangler deploy"
   },

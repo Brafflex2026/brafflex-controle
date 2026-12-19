@@ -12,9 +12,33 @@ export async function verificarTokenAccess(token, { jwks, issuer, audience }) {
 
 let jwksRemoto;
 
+// Só para ver as telas no próprio computador: vale quando a variável DEV_SEM_ACESSO é exatamente '1'
+// (definida apenas no arquivo .dev.vars, que o git ignora; nunca no wrangler.jsonc) E o endereço do pedido
+// é 127.0.0.1 ou localhost. Em qualquer outro caso o Access continua sendo exigido como sempre.
+const EMAIL_DEV_LOCAL = 'dev@local.test';
+function acessoLocalLiberado(c) {
+  if (c.env.DEV_SEM_ACESSO !== '1') return false;
+  let host;
+  try {
+    host = new URL(c.req.url).hostname;
+  } catch {
+    return false;
+  }
+  return host === '127.0.0.1' || host === 'localhost';
+}
+
 // `jwks` só é informado nos testes; em produção vem do endereço da equipe.
 export function exigirAcesso({ jwks } = {}) {
   return async (c, next) => {
+    if (acessoLocalLiberado(c)) {
+      // Usuário comum da equipe (papel humano), nunca a credencial de serviço da trilha.
+      const db = drizzle(c.env.DB);
+      await db.insert(usuario).values({ email: EMAIL_DEV_LOCAL, nome: 'Dev Local', papel: 'rodrigo' }).onConflictDoNothing();
+      const [dev] = await db.select().from(usuario).where(eq(usuario.email, EMAIL_DEV_LOCAL));
+      c.set('usuario', dev);
+      return next();
+    }
+
     const token = c.req.header('cf-access-jwt-assertion');
     if (!token) return c.json({ erro: 'sem credencial' }, 401);
 

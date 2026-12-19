@@ -1,0 +1,9 @@
+# Copie para .dev.vars (git ignora) para abrir o app local sem o Cloudflare Access.
+# Só funciona em 127.0.0.1/localhost; em qualquer outro endereço o login normal continua exigido.
+#
+# ATENÇÃO (S1-04): com esta variável ligada, QUALQUER pedido a localhost entra como usuário de papel "rodrigo" (dev@local.test),
+# sem login. Use SOMENTE com o banco D1 LOCAL (npm run dev / wrangler dev sem --remote).
+# NUNCA ligue junto de `wrangler dev --remote`, `remote: true` no binding do D1 ou qualquer configuração que aponte
+# para o banco de PRODUÇÃO: o atalho criaria o usuário dev@local.test lá e daria acesso total aos dados reais.
+# Se for testar contra o banco remoto, apague esta linha do .dev.vars antes.
+DEV_SEM_ACESSO=1
