@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pencil, CircleCheck } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -10,13 +10,85 @@ import { api } from '@/api';
 
 const papeis = { rodrigo: 'Rodrigo', revisor_humano: 'Revisor humano' };
 
-const modulos = [
-  ['Clientes e contratos', 'Cada marca como um contrato, com o que está autorizado.'],
-  ['Demandas e trilha', 'Onde está cada demanda, de qual cliente, com a linha do tempo.'],
-  ['Funil e CRM', 'Leads de todas as ofertas, com origem e base legal.'],
-  ['Anúncios', 'Gasto e resultados da Meta e do Google, só leitura.'],
-  ['Desempenho', 'Indicadores da agência calculados a partir da trilha.'],
+// Estados da trilha que dependem do Rodrigo (ou de informação que ele precisa buscar).
+const ESPERANDO_VOCE = ['Aguardando Rodrigo', 'Portão 2 — Revisão humana', 'Aguardando info'];
+
+// Cada linha busca o seu número; uma que falha mostra "—" e não derruba as outras.
+const LINHAS = [
+  {
+    id: 'alertas', href: '#/anuncios',
+    buscar: async () => { const r = await api.alertas({ estado: 'abertos' }); return { n: r.itens.length, mais: r.truncado }; },
+    rotulo: ['Alerta de anúncios aberto', 'Alertas de anúncios abertos'],
+  },
+  {
+    id: 'leads', href: '#/funil',
+    buscar: async () => ({ n: (await api.leads({})).vencidos }),
+    rotulo: ['Lead com próximo passo vencido', 'Leads com próximo passo vencido'],
+  },
+  {
+    id: 'demandas', href: '#/demandas',
+    buscar: async () => { const { contagens } = await api.demandas({}); return { n: ESPERANDO_VOCE.reduce((t, e) => t + (contagens[e] ?? 0), 0) }; },
+    rotulo: ['Demanda esperando você', 'Demandas esperando você'],
+  },
+  {
+    id: 'clientes', href: '#/clientes',
+    buscar: async () => ({ n: (await api.clientes()).filter((c) => c.totalPendencias > 0).length }),
+    rotulo: ['Cliente com dados a confirmar', 'Clientes com dados a confirmar'],
+  },
 ];
+
+function ParaHoje() {
+  const [res, setRes] = useState({});
+  useEffect(() => {
+    let vivo = true;
+    LINHAS.forEach((l) => {
+      l.buscar().then(
+        (v) => vivo && setRes((r) => ({ ...r, [l.id]: v })),
+        () => vivo && setRes((r) => ({ ...r, [l.id]: { erro: true } })),
+      );
+    });
+    return () => { vivo = false; };
+  }, []);
+
+  const carregando = LINHAS.some((l) => !res[l.id]);
+  const visiveis = LINHAS.filter((l) => res[l.id] && (res[l.id].erro || res[l.id].n > 0));
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-lg">Para hoje</CardTitle>
+        <CardDescription>O que está esperando por você, com atalho para cada tela.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        {visiveis.length > 0 && (
+          <ul className="divide-y">
+            {visiveis.map((l) => {
+              const r = res[l.id];
+              return (
+                <li key={l.id}>
+                  <a href={l.href} className="flex items-center justify-between gap-3 py-3 hover:text-brand-700">
+                    {r.erro ? (
+                      <>
+                        <span className="text-muted-foreground">{l.rotulo[1]}</span>
+                        <span className="text-xs text-muted-foreground">— não foi possível contar agora</span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="font-medium">{l.rotulo[r.n === 1 ? 0 : 1]}</span>
+                        <Badge variant="secondary">{r.n.toLocaleString('pt-BR')}{r.mais ? '+' : ''}</Badge>
+                      </>
+                    )}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {carregando && <p role="status" className="text-muted-foreground">Conferindo pendências…</p>}
+        {!carregando && visiveis.length === 0 && <p className="text-muted-foreground">Nada pendente agora.</p>}
+      </CardContent>
+    </Card>
+  );
+}
 
 export function Inicio({ estado, usuario, aoTentarDeNovo, aoAlterado }) {
   const [aberto, setAberto] = useState(false);
@@ -69,12 +141,12 @@ export function Inicio({ estado, usuario, aoTentarDeNovo, aoAlterado }) {
 
       {estado === 'pronto' && usuario && (
         <>
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">Olá, {usuario.nome}</CardTitle>
-              <CardDescription>Você entrou como {usuario.email}.</CardDescription>
-            </CardHeader>
-            <CardContent className="flex flex-wrap items-center gap-3">
+          <Card className="py-4">
+            <CardContent className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <div className="mr-auto min-w-0">
+                <p className="text-lg font-semibold leading-tight">Olá, {usuario.nome}</p>
+                <p className="truncate text-muted-foreground">Você entrou como {usuario.email}.</p>
+              </div>
               <Badge variant="secondary">{papeis[usuario.papel] ?? usuario.papel}</Badge>
               <Button variant="outline" size="sm" onClick={abrir}>
                 <Pencil aria-hidden="true" />
@@ -91,25 +163,7 @@ export function Inicio({ estado, usuario, aoTentarDeNovo, aoAlterado }) {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg">O que vem por aí</CardTitle>
-              <CardDescription>Os módulos do app entram aos poucos, um de cada vez.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ul className="divide-y">
-                {modulos.map(([titulo, descricao]) => (
-                  <li key={titulo} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                      <p className="font-medium">{titulo}</p>
-                      <p className="text-muted-foreground">{descricao}</p>
-                    </div>
-                    <Badge variant="secondary" className="self-start sm:self-center">Em breve</Badge>
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
+          <ParaHoje />
         </>
       )}
 

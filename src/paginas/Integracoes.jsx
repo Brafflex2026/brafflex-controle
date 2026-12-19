@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { ResourceState } from '@/components/resource-state';
 import { api } from '@/api';
+import { plural } from '@/lib/plural';
 
 const TIPOS = ['conta Meta', 'conta Google', 'pixel', 'página/IG', 'site', 'CRM do cliente'];
 const DICAS = {
@@ -184,7 +185,7 @@ export function IntegracoesDoContrato({ contratoId, encerrado }) {
           <CardTitle className="text-lg">Integrações</CardTitle>
           <CardDescription>
             {estado === 'pronto' && dados.itens.length > 0
-              ? `${resumo.verificada} verificada(s), ${resumo.pendente} pendente(s), ${resumo.revogada} revogada(s).`
+              ? `${plural(resumo.verificada, 'verificada', 'verificadas')}, ${plural(resumo.pendente, 'pendente', 'pendentes')}, ${plural(resumo.revogada, 'revogada', 'revogadas')}.`
               : 'Contas e sistemas ligados a este contrato. Só identificadores, nunca senha ou token.'}
           </CardDescription>
         </div>

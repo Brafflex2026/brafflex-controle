@@ -3,9 +3,11 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ResourceState } from '@/components/resource-state';
+import { CampoFiltro, FILTROS } from '@/components/campo-filtro';
 import { Alertas } from '@/components/Alertas';
 import { paraCentavos, deCentavos } from '@/lib/dinheiro';
 import { api } from '@/api';
+import { plural } from '@/lib/plural';
 
 const reais = (c) => (c === null || c === undefined ? '—' : (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }));
 const inteiro = (v) => (v === null || v === undefined ? '—' : v.toLocaleString('pt-BR'));
@@ -298,7 +300,7 @@ export function Anuncios() {
     setColeta({ rodando: true, mensagem: null, erro: false });
     try {
       const r = await api.coletarAgora();
-      setColeta({ rodando: false, erro: r.falha > 0, mensagem: `Coleta feita: ${r.ok} conta(s) ok, ${r.falha} com falha, ${r.ignorada} ignorada(s).` });
+      setColeta({ rodando: false, erro: r.falha > 0, mensagem: `Coleta feita: ${plural(r.ok, 'conta ok', 'contas ok')}, ${r.falha} com falha, ${plural(r.ignorada, 'ignorada', 'ignoradas')}.` });
       await carregar(f);
     } catch (e) {
       setColeta({ rodando: false, erro: true, mensagem: e.message });
@@ -311,19 +313,16 @@ export function Anuncios() {
         <h1 className="text-xl font-semibold">Anúncios</h1>
         <p className="text-sm text-muted-foreground">Gasto e resultados por campanha, lidos da Meta e do Google todo dia de madrugada (só leitura). Sem período, mostra os últimos 7 dias.</p>
       </div>
-      <form onSubmit={aplicar} className="grid grid-cols-1 gap-3 sm:flex sm:flex-wrap sm:items-end">
-        <div className="space-y-1">
-          <label htmlFor="ads-de" className="text-xs text-muted-foreground">De</label>
+      <form onSubmit={aplicar} className={FILTROS}>
+        <CampoFiltro id="ads-de" rotulo="De">
           <Input id="ads-de" type="date" value={f.de} onChange={mudar('de')} className="sm:w-40" />
-        </div>
-        <div className="space-y-1">
-          <label htmlFor="ads-ate" className="text-xs text-muted-foreground">Até</label>
+        </CampoFiltro>
+        <CampoFiltro id="ads-ate" rotulo="Até">
           <Input id="ads-ate" type="date" value={f.ate} onChange={mudar('ate')} className="sm:w-40" />
-        </div>
-        <div className="space-y-1">
-          <label htmlFor="ads-cliente" className="text-xs text-muted-foreground">Cliente</label>
+        </CampoFiltro>
+        <CampoFiltro id="ads-cliente" rotulo="Cliente">
           <Input id="ads-cliente" value={f.cliente} onChange={mudar('cliente')} placeholder="Parte do nome" className="sm:w-52" />
-        </div>
+        </CampoFiltro>
         <Button type="submit">Aplicar</Button>
         <Button type="button" variant="outline" onClick={coletarAgora} disabled={coleta.rodando}>{coleta.rodando ? 'Coletando…' : 'Coletar agora'}</Button>
       </form>

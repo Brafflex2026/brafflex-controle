@@ -8,10 +8,11 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { ResourceState } from '@/components/resource-state';
+import { CampoFiltro, FILTROS } from '@/components/campo-filtro';
 import { api } from '@/api';
+import { dia } from '@/lib/formatos';
 
 const hojeBrasilia = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
-const dia = (iso) => (iso ? new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('pt-BR') : '');
 const rotuloNivel = (n) => (n === 2 ? 'Nível 2 (COVO)' : 'Nível 3 (Rodrigo)');
 const vazio = (v) => v === null || v === undefined || v === '';
 
@@ -392,19 +393,17 @@ export function Decisoes() {
       </div>
 
       {aba === 'decisoes' && (
-        <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); setAplicados({ q: busca, nivel }); }}>
-          <div className="space-y-1">
-            <label htmlFor="dec-busca" className="text-xs font-medium">Buscar</label>
-            <Input id="dec-busca" className="w-56" value={busca} onChange={(e) => setBusca(e.target.value)} />
-          </div>
-          <div className="space-y-1">
-            <label htmlFor="dec-f-nivel" className="text-xs font-medium">Nível</label>
+        <form className={FILTROS} onSubmit={(e) => { e.preventDefault(); setAplicados({ q: busca, nivel }); }}>
+          <CampoFiltro id="dec-busca" rotulo="Buscar">
+            <Input id="dec-busca" className="sm:w-56" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          </CampoFiltro>
+          <CampoFiltro id="dec-f-nivel" rotulo="Nível">
             <NativeSelect id="dec-f-nivel" value={nivel} onChange={(e) => setNivel(e.target.value)}>
               <NativeSelectOption value="">Todos</NativeSelectOption>
               <NativeSelectOption value="3">3 (Rodrigo)</NativeSelectOption>
               <NativeSelectOption value="2">2 (COVO)</NativeSelectOption>
             </NativeSelect>
-          </div>
+          </CampoFiltro>
           <Button type="submit">Filtrar</Button>
         </form>
       )}

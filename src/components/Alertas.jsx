@@ -5,10 +5,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Textarea } from '@/components/ui/textarea';
 import { api } from '@/api';
+import { dia, quando, reais } from '@/lib/formatos';
+import { plural } from '@/lib/plural';
 
-const reais = (c) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-const dia = (iso) => new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('pt-BR');
-const quando = (iso) => new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' });
 
 function Resolver({ alerta, aoResolvido, aoCancelar }) {
   const [nota, setNota] = useState('');
@@ -68,7 +67,7 @@ export function Alertas({ filtros = {}, titulo = 'Alertas de anúncios', mostrar
           <CardTitle className="flex items-center gap-2 text-lg">
             <TriangleAlert aria-hidden="true" className="size-5 text-destructive" />
             {titulo}
-            {itens && abertos.length > 0 && <Badge variant="destructive">{abertos.length} aberto(s)</Badge>}
+            {itens && abertos.length > 0 && <Badge variant="destructive">{plural(abertos.length, 'aberto', 'abertos')}</Badge>}
           </CardTitle>
           <Button variant="outline" size="sm" onClick={() => setResolvidos((v) => !v)}>{resolvidos ? 'Só os abertos' : 'Ver também os resolvidos'}</Button>
         </div>
@@ -84,8 +83,12 @@ export function Alertas({ filtros = {}, titulo = 'Alertas de anúncios', mostrar
               <Badge variant={a.resolvidoEm ? 'secondary' : 'destructive'}>{a.resolvidoEm ? 'Resolvido' : 'Aberto'}</Badge>
               <span className="font-medium">{a.rotulo}</span>
             </div>
-            <p className="mt-1">
-              {mostrarCliente && <>{a.cliente} · </>}{a.marca} · campanha {a.campanhaNome ?? a.campanhaId} ({a.campanhaId})
+            <p className="mt-1 break-words font-medium">
+              {a.campanhaNome ?? a.campanhaId}
+              {a.campanhaNome && <span className="ml-1 text-xs font-normal text-muted-foreground">({a.campanhaId})</span>}
+            </p>
+            <p className="break-words text-muted-foreground">
+              {[mostrarCliente && a.cliente, a.marca !== a.cliente || !mostrarCliente ? a.marca : null].filter(Boolean).join(' · ')}
             </p>
             <p className="text-muted-foreground">
               {a.tipo === 'custo_acima_maximo' ? 'Custo por resultado' : 'Gasto'} {reais(a.valorCentavos)} · limite {reais(a.limiteCentavos)} · de {dia(a.janela.de)} a {dia(a.janela.ate)} · aberto em {quando(a.criadoEm)}

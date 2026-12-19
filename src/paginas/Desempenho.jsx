@@ -3,7 +3,9 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ResourceState } from '@/components/resource-state';
+import { CampoFiltro, FILTROS } from '@/components/campo-filtro';
 import { api } from '@/api';
+import { plural } from '@/lib/plural';
 
 const num = (v, sufixo = '') => (v === null || v === undefined ? '—' : `${String(v).replace('.', ',')}${sufixo}`);
 const dia = (iso) => (iso ? new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('pt-BR') : '—');
@@ -23,9 +25,9 @@ function Resumo({ r }) {
   return (
     <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
       <Numero rotulo="Demandas abertas" valor={r.abertas} nota="criadas no período" />
-      <Numero rotulo="Demandas concluídas" valor={r.concluidas} nota={`${r.canceladas} cancelada(s)`} />
-      <Numero rotulo="Tempo até aprovação" valor={horas(r.tempoAprovacaoHoras.mediana)} nota={`mediana de ${r.tempoAprovacaoHoras.n} aprovada(s); média ${horas(r.tempoAprovacaoHoras.media)}`} />
-      <Numero rotulo="Devoluções por demanda" valor={num(r.devolucoesPorDemanda)} nota={`${r.devolucoes} devolução(ões) em ${r.demandasNoPeriodo} demanda(s)`} />
+      <Numero rotulo="Demandas concluídas" valor={r.concluidas} nota={plural(r.canceladas, 'cancelada', 'canceladas')} />
+      <Numero rotulo="Tempo até aprovação" valor={horas(r.tempoAprovacaoHoras.mediana)} nota={`mediana de ${plural(r.tempoAprovacaoHoras.n, 'aprovada', 'aprovadas')}; média ${horas(r.tempoAprovacaoHoras.media)}`} />
+      <Numero rotulo="Devoluções por demanda" valor={num(r.devolucoesPorDemanda)} nota={`${plural(r.devolucoes, 'devolução', 'devoluções')} em ${plural(r.demandasNoPeriodo, 'demanda', 'demandas')}`} />
       <Numero rotulo="Reprovação no portão 1" valor={num(r.portao1.taxaReprovacao, '%')} nota={`${r.portao1.reprovacoes} de ${r.portao1.avaliacoes} avaliações do REVISOR`} />
       <Numero rotulo="Escalações" valor={r.escalacoes} nota="chamadas ao Rodrigo" />
     </dl>
@@ -64,19 +66,16 @@ export function Desempenho() {
         <h1 className="text-xl font-semibold">Desempenho da agência</h1>
         <p className="text-sm text-muted-foreground">Números calculados da trilha de cada demanda. Sem período, mostra os últimos 30 dias.</p>
       </div>
-      <form onSubmit={aplicar} className="flex flex-wrap items-end gap-3">
-        <label className="text-sm">
-          De
-          <Input type="date" value={f.de} onChange={mudar('de')} className="w-40" />
-        </label>
-        <label className="text-sm">
-          Até
-          <Input type="date" value={f.ate} onChange={mudar('ate')} className="w-40" />
-        </label>
-        <label className="text-sm">
-          Cliente
-          <Input value={f.cliente} onChange={mudar('cliente')} placeholder="Parte do nome" className="w-52" />
-        </label>
+      <form onSubmit={aplicar} className={FILTROS}>
+        <CampoFiltro id="des-de" rotulo="De">
+          <Input id="des-de" type="date" value={f.de} onChange={mudar('de')} className="sm:w-40" />
+        </CampoFiltro>
+        <CampoFiltro id="des-ate" rotulo="Até">
+          <Input id="des-ate" type="date" value={f.ate} onChange={mudar('ate')} className="sm:w-40" />
+        </CampoFiltro>
+        <CampoFiltro id="des-cliente" rotulo="Cliente">
+          <Input id="des-cliente" value={f.cliente} onChange={mudar('cliente')} placeholder="Parte do nome" className="sm:w-52" />
+        </CampoFiltro>
         <Button type="submit">Aplicar</Button>
       </form>
 

@@ -10,6 +10,7 @@ import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@
 import { ResourceState } from '@/components/resource-state';
 import { Alertas } from '@/components/Alertas';
 import { api } from '@/api';
+import { dia } from '@/lib/formatos';
 import { ContratosDoCliente } from '@/paginas/Contratos';
 
 const ROTULOS = {
@@ -210,12 +211,12 @@ function ListaClientes() {
             <TableBody>
               {visiveis.map((c) => (
                 <TableRow key={c.id}>
-                  <TableCell>
+                  <TableCell className="whitespace-normal break-words">
                     <a href={`#/clientes/${c.id}`} className="font-medium text-brand-700 hover:underline">{c.nome}</a>
                     {c.arquivadoEm && <Badge variant="secondary" className="ml-2">Arquivado</Badge>}
                   </TableCell>
                   <TableCell className="hidden sm:table-cell">{c.tipo === 'pessoa' ? 'Pessoa' : 'Empresa'}</TableCell>
-                  <TableCell className="hidden md:table-cell">{mostrar(c.profissao)}</TableCell>
+                  <TableCell className="hidden whitespace-normal break-words md:table-cell">{mostrar(c.profissao)}</TableCell>
                   <TableCell>{c.totalPendencias === 0 ? <span className="text-muted-foreground">nenhuma</span> : <Badge variant="secondary">{c.totalPendencias} a confirmar</Badge>}</TableCell>
                 </TableRow>
               ))}
@@ -283,7 +284,7 @@ function PaginaCliente({ id }) {
             <CardContent>
               <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
                 <div><dt className="text-xs text-muted-foreground">Tipo</dt><dd>{c.tipo === 'pessoa' ? 'Pessoa' : 'Empresa'}</dd></div>
-                <div><dt className="text-xs text-muted-foreground">Cliente desde</dt><dd>{c.desde ?? aConfirmar}</dd></div>
+                <div><dt className="text-xs text-muted-foreground">Cliente desde</dt><dd>{c.desde ? dia(c.desde) : aConfirmar}</dd></div>
                 <div><dt className="text-xs text-muted-foreground">{ROTULOS.profissao}</dt><dd>{mostrar(c.profissao)}</dd></div>
                 <div><dt className="text-xs text-muted-foreground">{ROTULOS.conselho}</dt><dd>{mostrar(c.conselho)}</dd></div>
                 <div><dt className="text-xs text-muted-foreground">{ROTULOS.registroUf}</dt><dd>{mostrar(c.registroUf)}</dd></div>

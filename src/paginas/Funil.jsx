@@ -9,11 +9,11 @@ import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
 import { ResourceState } from '@/components/resource-state';
+import { CampoFiltro, FILTROS } from '@/components/campo-filtro';
 import { api } from '@/api';
+import { dia, quando } from '@/lib/formatos';
 
 const hojeBrasilia = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
-const dia = (iso) => (iso ? new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString('pt-BR') : '');
-const quando = (iso) => new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short' });
 const nulo = (v) => ((v ?? '').trim() === '' ? null : v.trim());
 
 // ---------- campos reutilizáveis ----------
@@ -208,9 +208,9 @@ function Quadro() {
         ))}
       </div>
 
-      <form className="flex flex-wrap items-end gap-3" onSubmit={(e) => { e.preventDefault(); setAplicados({ ...campos }); }}>
-        <Campo id="q-busca" rotulo="Empresa"><Input id="q-busca" className="w-48" value={campos.q} onChange={(e) => setCampos((c) => ({ ...c, q: e.target.value }))} /></Campo>
-        <Campo id="q-resp" rotulo="Responsável"><Input id="q-resp" className="w-40" value={campos.responsavel} onChange={(e) => setCampos((c) => ({ ...c, responsavel: e.target.value }))} /></Campo>
+      <form className={FILTROS} onSubmit={(e) => { e.preventDefault(); setAplicados({ ...campos }); }}>
+        <CampoFiltro id="q-busca" rotulo="Empresa"><Input id="q-busca" className="sm:w-48" value={campos.q} onChange={(e) => setCampos((c) => ({ ...c, q: e.target.value }))} /></CampoFiltro>
+        <CampoFiltro id="q-resp" rotulo="Responsável"><Input id="q-resp" className="sm:w-40" value={campos.responsavel} onChange={(e) => setCampos((c) => ({ ...c, responsavel: e.target.value }))} /></CampoFiltro>
         <Button type="submit">Filtrar</Button>
       </form>
 

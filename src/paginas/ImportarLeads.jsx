@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, Di
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { api } from '@/api';
+import { plural } from '@/lib/plural';
 
 const FONTES = {
   ravclin: 'Ravclin (banco "Leads Ravclin" do Notion, exportado em CSV)',
@@ -65,10 +66,10 @@ export function ImportarLeads({ aberto, aoFechar, aoImportado }) {
           <div className="space-y-2 text-sm">
             <p className="font-medium">Importação concluída.</p>
             <ul className="list-disc pl-5">
-              <li>{resultado.importados} leads criados</li>
-              <li>{resultado.duplicados} já existiam (pulados)</li>
-              <li>{resultado.optOuts} pedidos de saída guardados só como código de verificação</li>
-              <li>{resultado.recusadas} linhas recusadas</li>
+              <li>{plural(resultado.importados, 'lead criado', 'leads criados')}</li>
+              <li>{plural(resultado.duplicados, 'já existia e foi pulado', 'já existiam e foram pulados')}</li>
+              <li>{plural(resultado.optOuts, 'pedido de saída guardado', 'pedidos de saída guardados')} só como código de verificação</li>
+              <li>{plural(resultado.recusadas, 'linha recusada', 'linhas recusadas')}</li>
             </ul>
           </div>
         ) : (
@@ -90,11 +91,11 @@ export function ImportarLeads({ aberto, aoFechar, aoImportado }) {
               <div className="space-y-3 rounded-md border p-3 text-sm">
                 <div className="flex flex-wrap gap-2">
                   <Badge>{previa.importaveis} para importar</Badge>
-                  <Badge variant="secondary">{previa.duplicados} já existem</Badge>
-                  <Badge variant="secondary">{previa.optOuts} pedidos de saída</Badge>
-                  <Badge variant={previa.recusadas.length ? 'destructive' : 'secondary'}>{previa.recusadas.length} recusadas</Badge>
+                  <Badge variant="secondary">{previa.duplicados} {previa.duplicados === 1 ? 'já existe' : 'já existem'}</Badge>
+                  <Badge variant="secondary">{plural(previa.optOuts, 'pedido de saída', 'pedidos de saída')}</Badge>
+                  <Badge variant={previa.recusadas.length ? 'destructive' : 'secondary'}>{plural(previa.recusadas.length, 'recusada', 'recusadas')}</Badge>
                 </div>
-                <p className="text-muted-foreground">{previa.totalLinhas} linhas lidas. {Object.entries(previa.porEstagio).map(([k, v]) => `${k}: ${v}`).join(' · ')}</p>
+                <p className="text-muted-foreground">{plural(previa.totalLinhas, 'linha lida', 'linhas lidas')}. {Object.entries(previa.porEstagio).map(([k, v]) => `${k}: ${v}`).join(' · ')}</p>
                 {previa.amostra.length > 0 && (
                   <div>
                     <p className="text-xs font-medium text-muted-foreground">Primeiros leads</p>
@@ -121,7 +122,7 @@ export function ImportarLeads({ aberto, aoFechar, aoImportado }) {
 
         <DialogFooter>
           <DialogClose asChild><Button type="button" variant="outline">{resultado ? 'Fechar' : 'Cancelar'}</Button></DialogClose>
-          {!resultado && <Button type="button" onClick={importar} disabled={!previa || nada || ocupado}>{ocupado && previa ? 'Importando…' : previa ? `Importar ${previa.importaveis} leads` : 'Importar'}</Button>}
+          {!resultado && <Button type="button" onClick={importar} disabled={!previa || nada || ocupado}>{ocupado && previa ? 'Importando…' : previa ? `Importar ${plural(previa.importaveis, 'lead', 'leads')}` : 'Importar'}</Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -6,7 +6,9 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { Input } from '@/components/ui/input';
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
 import { ResourceState } from '@/components/resource-state';
+import { CampoFiltro, FILTROS } from '@/components/campo-filtro';
 import { api } from '@/api';
+import { plural } from '@/lib/plural';
 
 // Os 14 estados do trilha.py, na ordem do fluxo. Só leitura: o status vem do PC e não se muda aqui.
 const ESTADOS = [
@@ -94,28 +96,25 @@ function Quadro() {
       <h1 className="text-2xl font-semibold tracking-tight">Demandas</h1>
       <p className="text-sm text-muted-foreground">O status de cada demanda vem do registro do PC e não se altera aqui.</p>
       <form
-        className="flex flex-wrap items-end gap-3"
+        className={FILTROS}
         onSubmit={(e) => {
           e.preventDefault();
           setAplicados({ ...campos });
         }}
       >
-        <div className="space-y-1">
-          <label htmlFor="f-cliente" className="text-xs font-medium">Cliente ou marca</label>
-          <Input id="f-cliente" className="w-48" value={campos.cliente} onChange={(e) => setCampos((c) => ({ ...c, cliente: e.target.value }))} />
-        </div>
-        <div className="space-y-1">
-          <label htmlFor="f-resp" className="text-xs font-medium">Responsável</label>
-          <Input id="f-resp" className="w-40" value={campos.responsavel} onChange={(e) => setCampos((c) => ({ ...c, responsavel: e.target.value }))} />
-        </div>
-        <div className="space-y-1">
-          <label htmlFor="f-caminho" className="text-xs font-medium">Caminho</label>
+        <CampoFiltro id="f-cliente" rotulo="Cliente ou marca">
+          <Input id="f-cliente" className="sm:w-48" value={campos.cliente} onChange={(e) => setCampos((c) => ({ ...c, cliente: e.target.value }))} />
+        </CampoFiltro>
+        <CampoFiltro id="f-resp" rotulo="Responsável">
+          <Input id="f-resp" className="sm:w-40" value={campos.responsavel} onChange={(e) => setCampos((c) => ({ ...c, responsavel: e.target.value }))} />
+        </CampoFiltro>
+        <CampoFiltro id="f-caminho" rotulo="Caminho">
           <NativeSelect id="f-caminho" value={campos.caminho} onChange={(e) => setCampos((c) => ({ ...c, caminho: e.target.value }))}>
             <NativeSelectOption value="">Todos</NativeSelectOption>
             {[...new Set([...caminhos, campos.caminho].filter(Boolean))].map((c) => <NativeSelectOption key={c} value={c}>{c}</NativeSelectOption>)}
           </NativeSelect>
-        </div>
-        <label className="flex items-center gap-2 pb-2 text-sm">
+        </CampoFiltro>
+        <label className="flex items-center gap-2 text-sm sm:pb-2">
           <input type="checkbox" checked={campos.semContrato} onChange={(e) => setCampos((c) => ({ ...c, semContrato: e.target.checked }))} />
           Só sem contrato
         </label>
@@ -342,7 +341,7 @@ function Detalhe({ id }) {
             <Resumo rotulo="Execuções" valor={Array.isArray(e?.execucoes) ? `${e.execucoes.length}` : ''} />
           </dl>
           {Array.isArray(e?.tentativas_bloqueadas) && e.tentativas_bloqueadas.length > 0 && (
-            <p className="mt-3 text-xs text-muted-foreground">{e.tentativas_bloqueadas.length} tentativa(s) bloqueada(s) pelo trilha.py (veja na linha do tempo).</p>
+            <p className="mt-3 text-xs text-muted-foreground">{plural(e.tentativas_bloqueadas.length, 'tentativa bloqueada', 'tentativas bloqueadas')} pelo trilha.py (veja na linha do tempo).</p>
           )}
         </CardContent>
       </Card>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Menu, X, House, Users, ClipboardList, Funnel, Megaphone, ChartColumn, Scale, History } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -51,6 +51,26 @@ function MenuLateral({ aoEscolher, atual }) {
 
 export function Shell({ usuario, atual, children }) {
   const [aberto, setAberto] = useState(false);
+  const botao = useRef(null);
+  const menu = useRef(null);
+
+  // Menu aberto: Esc fecha, o foco entra no menu e, ao fechar, volta para o botão.
+  useEffect(() => {
+    if (!aberto) return undefined;
+    const botaoAtual = botao.current;
+    menu.current?.querySelector('a')?.focus();
+    const tecla = (e) => { if (e.key === 'Escape') setAberto(false); };
+    const larga = window.matchMedia('(min-width: 1024px)');
+    const alargou = (e) => { if (e.matches) setAberto(false); };
+    document.addEventListener('keydown', tecla);
+    larga.addEventListener('change', alargou);
+    return () => {
+      document.removeEventListener('keydown', tecla);
+      larga.removeEventListener('change', alargou);
+      botaoAtual?.focus();
+    };
+  }, [aberto]);
+
   return (
     <div className="flex h-screen flex-col">
       <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b bg-brand-900 px-4 text-white">
@@ -61,6 +81,7 @@ export function Shell({ usuario, atual, children }) {
             className="text-white hover:bg-white/10 hover:text-white lg:hidden"
             aria-label={aberto ? 'Fechar menu' : 'Abrir menu'}
             aria-expanded={aberto}
+            ref={botao}
             onClick={() => setAberto((v) => !v)}
           >
             {aberto ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
@@ -79,12 +100,12 @@ export function Shell({ usuario, atual, children }) {
         {aberto && (
           <div className="fixed inset-x-0 bottom-0 top-12 z-20 lg:hidden">
             <button className="absolute inset-0 bg-black/40" aria-label="Fechar menu" onClick={() => setAberto(false)} />
-            <aside className="relative h-full w-64 max-w-[85%] overflow-y-auto border-r bg-card">
+            <aside ref={menu} className="relative h-full w-64 max-w-[85%] overflow-y-auto border-r bg-card">
               <MenuLateral atual={atual} aoEscolher={() => setAberto(false)} />
             </aside>
           </div>
         )}
-        <main className="min-w-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8">
+        <main inert={aberto} className="min-w-0 flex-1 overflow-y-auto px-4 py-6 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-5xl">{children}</div>
         </main>
       </div>
